@@ -1,54 +1,44 @@
 #!/usr/bin/env python3
-"""Drama Queen Houseplant.
+"""Drama Queen Houseplant — entry generator.
 
-Writes one line -- the most dramatic, funniest single line a houseplant
-nobody has watered could say, in the plant's own voice -- to
-/output/entry.txt. Pure standard library, no network, no secrets.
+Writes the houseplant's one-line complaint to /output/entry.txt.
+The line must be a single line of 1-140 characters, UTF-8, with no
+leading or trailing whitespace and no trailing newline.
 """
 
-import pathlib
+import sys
 
-DESTINATION = pathlib.Path("/output/entry.txt")
+LINE = "I survived 47 days without a drop, and I want it on the record that the cactus \u2014 the actual desert plant \u2014 now waters ME out of pity."
 
-# The line, fixed: 133 characters, one sentence of wounded dignity
-# (47 days without a drop) and one absurd turn at the end (the desert
-# plant now waters ME out of pity).
-LINE = (
-    "I survived 47 days without a drop, and I want it on the record "
-    "that the cactus \u2014 the actual desert plant \u2014 now waters "
-    "ME out of pity."
-)
+OUTPUT_PATH = "/output/entry.txt"
 
 
-def check_line(line: str) -> str:
-    """Guard the line: one non-empty line, 1-140 chars, no stray spaces."""
-    if not line:
-        raise ValueError("entry line must not be empty")
-    if line != line.strip():
-        raise ValueError("entry line must have no leading or trailing whitespace")
+def validate(line: str) -> None:
+    if not isinstance(line, str):
+        raise ValueError("entry must be a string")
+    if not (1 <= len(line) <= 140):
+        raise ValueError(f"entry must be 1-140 characters, got {len(line)}")
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line")
-    if line.strip() != line or not line.strip():
-        raise ValueError("entry line must not be only whitespace")
-    if not 1 <= len(line) <= 140:
-        raise ValueError(f"entry must be 1-140 chars, got {len(line)}")
-    # The chosen line is fixed: 133 chars. Any drift means the line was
-    # changed and must be re-judged before shipping.
-    if len(line) != 133:
-        raise ValueError(f"entry must be exactly 133 chars, got {len(line)}")
-    return line
+    if line != line.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    line.encode("utf-8")
 
 
-def write_entry(path: pathlib.Path, line: str) -> None:
-    # Write inside /output only; never delete or recreate the directory.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(line, encoding="utf-8")  # no trailing newline
-
-
-def main() -> None:
-    line = check_line(LINE)
-    write_entry(DESTINATION, line)
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args == ["--check"]:
+        validate(LINE)
+        print(f"OK: {len(LINE)} chars, {len(LINE.encode('utf-8'))} bytes, single line")
+        return 0
+    if args:
+        print(f"usage: {sys.argv[0]} [--check]", file=sys.stderr)
+        return 2
+    validate(LINE)
+    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
+        f.write(LINE)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
